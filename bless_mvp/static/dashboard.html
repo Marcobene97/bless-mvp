@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bless — pilot dashboard</title>
+<style>
+body{margin:0;background:#0b0f14;color:#e7eef7;font:15px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 20px}
+h1{font-size:24px;margin:0 0 16px}
+.panel{background:#121923;border:1px solid #1e2a38;border-radius:12px;padding:16px;margin-bottom:14px}
+button{background:#1e2a38;color:#e7eef7;border:1px solid #2a3a4d;border-radius:8px;padding:8px 12px;cursor:pointer;margin:0 6px 6px 0}
+.alert{color:#fca5a5}.ok{color:#5eead4}.muted{color:#8fa3b8;font-size:13px}
+</style></head>
+<body><main>
+<h1>Bless pilot dashboard</h1>
+<div class="panel"><div class="muted">Pets</div><div id="pets">loading…</div></div>
+<div class="panel"><div class="muted">Report</div><div id="rep" class="muted">Select a pet.</div></div>
+</main>
+<script>
+async function load() {
+  const j = await (await fetch('/api/pets')).json();
+  const el = document.getElementById('pets');
+  el.innerHTML = j.pets.length ? '' : 'No pets registered yet.';
+  j.pets.forEach(p => {
+    const b = document.createElement('button');
+    b.textContent = p.name + ' · ' + p.species;
+    b.onclick = () => report(p.id);
+    el.appendChild(b);
+  });
+}
+async function report(id) {
+  const j = await (await fetch('/api/report/' + id)).json();
+  const el = document.getElementById('rep');
+  let h = `<b>${j.pet.name}</b> — status <span class="${j.status === 'alert' ? 'alert' : 'ok'}">${j.status}</span> · readings ${j.readings}`;
+  for (const [m, v] of Object.entries(j.metrics || {})) h += `<div class="muted">${m}: baseline ${v.baseline_median}, recent ${v.recent_mean}</div>`;
+  if ((j.anomalies || []).length) {
+    h += '<div class="alert">Anomalies:</div>';
+    for (const a of j.anomalies) h += `<div class="alert">${a.ts} ${a.metric} ${a.value} (baseline ${a.baseline}, z=${a.z})</div>`;
+  }
+  el.innerHTML = h;
+}
+load();
+</script></body></html>

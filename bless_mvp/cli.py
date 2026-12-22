@@ -1,0 +1,123 @@
+"""CLI for bless-mvp."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+from . import analysis, db, ingest, server
+
+
+def cmd_init(a) -> int:
+    conn = db.connect(a.db)
+    conn.close()
+    print(f"initialised {a.db or db.DEFAULT_DB}")
+    return 0
+
+
+def cmd_add_pet(a) -> int:
+    conn = db.connect(a.db)
+    pid = db.add_pet(conn, a.name, a.species, a.birth_year, a.weight_kg)
+    conn.close()
+    print(json.dumps({"id": pid, "name": a.name, "species": a.species}))
+    return 0
+
+
+def cmd_ingest(a) -> int:
+    conn = db.connect(a.db)
+    try:
+        res = ingest.ingest_csv(conn, a.pet, a.csv)
+    finally:
+        conn.close()
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_demo(a) -> int:
+    conn = db.connect(a.db)
+    pid = db.add_pet(conn, a.name, a.species)
+    rows = ingest.make_demo_series(days=30, healthy=not a.faulty, seed=a.seed)
+    with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as f:
+        ingest.write_csv(rows, f.name)
+        tmp = f.name
+    res = ingest.ingest_csv(conn, pid, tmp)
+    Path(tmp).unlink(missing_ok=True)
+    rep = analysis.pet_report(conn, pid)
+    conn.close()
+    print(json.dumps({"pet_id": pid, **res, "status": rep["status"],
+                      "anomalies": len(rep["anomalies"])}))
+    return 0
+
+
+def cmd_report(a) -> int:
+    conn = db.connect(a.db)
+    try:
+        rep = analysis.pet_report(conn, a.pet, recent_days=a.recent_days)
+    except KeyError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    conn.close()
+    print(json.dumps(rep, indent=2))
+    return 0
+
+
+def cmd_leads(a) -> int:
+    conn = db.connect(a.db)
+    leads = db.list_leads(conn)
+    conn.close()
+    print(json.dumps({"count": len(leads), "leads": leads}, indent=2))
+    return 0
+
+
+def cmd_serve(a) -> int:
+    server.serve(port=a.port, db_path=a.db)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="bless-mvp", description="Local-first pet-health pilot MVP")
+    p.add_argument("--version", action="version", version="bless-mvp 0.1.0")
+    p.add_argument("--db", default=None, help="sqlite path (default data/bless.sqlite3)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("init"); s.set_defaults(func=cmd_init)
+
+    ap = sub.add_parser("add-pet")
+    ap.add_argument("name"); ap.add_argument("species", choices=["dog", "cat"])
+    ap.add_argument("--birth-year", type=int); ap.add_argument("--weight-kg", type=float)
+    ap.set_defaults(func=cmd_add_pet)
+
+    ing = sub.add_parser("ingest")
+    ing.add_argument("pet", type=int); ing.add_argument("csv")
+    ing.set_defaults(func=cmd_ingest)
+
+    dm = sub.add_parser("demo")
+    dm.add_argument("--name", default="Rex"); dm.add_argument("--species", choices=["dog", "cat"], default="dog")
+    dm.add_argument("--faulty", action="store_true"); dm.add_argument("--seed", type=int, default=7)
+    dm.set_defaults(func=cmd_demo)
+
+    rp = sub.add_parser("report")
+    rp.add_argument("pet", type=int); rp.add_argument("--recent-days", type=int, default=3)
+    rp.set_defaults(func=cmd_report)
+
+    ld = sub.add_parser("leads"); ld.set_defaults(func=cmd_leads)
+
+    sv = sub.add_parser("serve")
+    sv.add_argument("--port", type=int, default=8891)
+    sv.set_defaults(func=cmd_serve)
+    return p
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except Exception as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

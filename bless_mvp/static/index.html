@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bless — early-warning health for your pet</title>
+<style>
+:root{--bg:#0b0f14;--panel:#121923;--line:#1e2a38;--text:#e7eef7;--muted:#8fa3b8;--acc:#5eead4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#14303a 0,#0b0f14 60%);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:48px 20px}
+h1{font-size:40px;line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
+p.lead{color:var(--muted);font-size:18px;max-width:620px}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--acc);font-size:13px;margin-bottom:18px}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:32px 0}
+.tier{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.tier h3{margin:0 0 4px;font-size:17px}.price{font-size:26px;font-weight:700;margin:6px 0}.price small{font-size:13px;color:var(--muted);font-weight:400}
+.tier ul{padding-left:18px;margin:8px 0 0;color:var(--muted);font-size:14px}
+.tier.best{border-color:#2f6f68}
+form{display:flex;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;align-items:center}
+input,select{background:#0e141c;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:11px 12px;font-size:15px}
+input[name=email]{flex:1;min-width:220px}
+button{background:var(--acc);color:#04211d;border:0;border-radius:9px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer}
+#msg{margin-top:12px;color:var(--acc);font-size:14px}
+.small{color:var(--muted);font-size:13px;margin-top:18px}
+</style></head>
+<body><main>
+<span class="badge">private by design · data stays on your device</span>
+<h1>Know before your pet slows down.</h1>
+<p class="lead">Bless learns your dog or cat's normal activity, resting heart rate and sleep, and flags the drift early — so you call the vet before it becomes an emergency.</p>
+<div class="tiers">
+  <div class="tier"><h3>Good</h3><div class="price">€9<small>/mo</small></div><ul><li>Daily activity + sleep</li><li>Weekly summary</li></ul></div>
+  <div class="tier"><h3>Better</h3><div class="price">€19<small>/mo</small></div><ul><li>All Good + resting HR</li><li>Anomaly alerts</li></ul></div>
+  <div class="tier best"><h3>Best</h3><div class="price">€39<small>/mo</small></div><ul><li>All Better + vet export</li><li>Multi-pet home</li></ul></div>
+</div>
+<form id="f">
+  <input name="email" type="email" placeholder="you@example.com" required>
+  <select name="species"><option value="dog">Dog</option><option value="cat">Cat</option></select>
+  <select name="tier"><option value="better">Better</option><option value="good">Good</option><option value="best">Best</option></select>
+  <button type="submit">Join the pilot</button>
+</form>
+<div id="msg"></div>
+<p class="small">No account yet takes no card. Pilot cohort is small and cancellable. Email is stored locally in the pilot database.</p>
+</main>
+<script>
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const r = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({email: fd.get('email'), species: fd.get('species'), tier: fd.get('tier')})});
+  const j = await r.json();
+  document.getElementById('msg').textContent = j.ok ? 'Thanks — you are on the pilot list.' : (j.error || 'Something went wrong');
+  if (j.ok) e.target.reset();
+});
+</script></body></html>
