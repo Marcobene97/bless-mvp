@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from bless_mvp import analysis, db, ingest, server
+from bless_mvp import analysis, db, ingest, research, server
 
 
 def _tmpdb():
@@ -142,3 +142,38 @@ class TestHTTP(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestResearchGate(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False)
+        self.tmp.close()
+
+    def tearDown(self):
+        os.unlink(self.tmp.name)
+
+    def test_add_and_validate(self):
+        research.add_interview(self.tmp.name, role="owner", pain=5, wtp=25, note="my dog collapsed")
+        rows = research.load_interviews(self.tmp.name)
+        self.assertEqual(len(rows), 1)
+        with self.assertRaises(ValueError):
+            research.add_interview(self.tmp.name, role="alien", pain=3, wtp=10)
+        with self.assertRaises(ValueError):
+            research.add_interview(self.tmp.name, role="owner", pain=9, wtp=10)
+
+    def test_gate_wait_empty(self):
+        g = research.gate(self.tmp.name)
+        self.assertEqual(g["verdict"], "WAIT")
+        self.assertEqual(g["owners"], 0)
+
+    def test_gate_go_thresholds(self):
+        for i in range(20):
+            pain = 5 if i < 12 else 2
+            wtp = 25 if i < 6 else 9
+            research.add_interview(self.tmp.name, role="owner", pain=pain, wtp=wtp)
+        g = research.gate(self.tmp.name)
+        self.assertEqual(g["verdict"], "GO")
+        self.assertEqual(g["owners"], 20)
+        self.assertEqual(g["pain_ge4"], 12)
+        self.assertEqual(g["wtp_ge19"], 6)
+        self.assertTrue(all(g["checks"].values()))

@@ -17,7 +17,10 @@ flags → lead capture landing page. Portfolio project #4; Bless startup path
   - API: `/api/health`, `/api/pets`, `/api/report/<id>`, `/api/leads`,
     `POST /api/lead`, `POST /api/pet`.
 - **CLI**: `init`, `add-pet`, `ingest`, `demo [--faulty]`, `report`, `leads`,
-  `serve`.
+  `interview`, `gate`, `serve`.
+- **Hypothesis + interview gate**: `docs/HYPOTHESIS.md` (claim, evidence status,
+  falsifiable tests, kill criteria) and `python3 -m bless_mvp interview` /
+  `gate` (GO only when owners ≥ 20, pain≥4 ≥ 60%, WTP ≥ €19 ≥ 30%).
 
 ## Run
 No Python dependencies.
@@ -26,7 +29,7 @@ No Python dependencies.
 python3 -m bless_mvp demo --name Rex --species dog --faulty
 python3 -m bless_mvp report 1
 python3 -m bless_mvp serve --port 8891
-python3 -m unittest discover -s tests -v   # 11 tests
+python3 -m unittest discover -s tests -v   # 14 tests
 ```
 
 ## Honest limits

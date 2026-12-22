@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import analysis, db, ingest, server
+from . import analysis, db, ingest, research, server
 
 
 def cmd_init(a) -> int:
@@ -71,6 +71,17 @@ def cmd_leads(a) -> int:
     return 0
 
 
+def cmd_interview(a) -> int:
+    rec = research.add_interview(a.file, role=a.role, pain=a.pain, wtp=a.wtp, note=a.note or "")
+    print(json.dumps(rec))
+    return 0
+
+
+def cmd_gate(a) -> int:
+    print(json.dumps(research.gate(a.file), indent=2))
+    return 0
+
+
 def cmd_serve(a) -> int:
     server.serve(port=a.port, db_path=a.db)
     return 0
@@ -103,6 +114,18 @@ def build_parser() -> argparse.ArgumentParser:
     rp.set_defaults(func=cmd_report)
 
     ld = sub.add_parser("leads"); ld.set_defaults(func=cmd_leads)
+
+    iv = sub.add_parser("interview", help="log one owner/vet interview (JSONL)")
+    iv.add_argument("--file", default=research.DEFAULT_FILE)
+    iv.add_argument("--role", choices=sorted(research.ROLES), default="owner")
+    iv.add_argument("--pain", type=int, required=True, help="0..5")
+    iv.add_argument("--wtp", type=float, required=True, help="willingness to pay EUR/month")
+    iv.add_argument("--note", default="")
+    iv.set_defaults(func=cmd_interview)
+
+    gt = sub.add_parser("gate", help="evaluate the 20-owner hypothesis gate")
+    gt.add_argument("--file", default=research.DEFAULT_FILE)
+    gt.set_defaults(func=cmd_gate)
 
     sv = sub.add_parser("serve")
     sv.add_argument("--port", type=int, default=8891)
