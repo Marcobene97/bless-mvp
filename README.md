@@ -20,8 +20,9 @@ flags → lead capture landing page. Portfolio project #4; Bless startup path
   `interview`, `gate`, `stats`, `npv`, `serve`.
 - **Hypothesis + interview gate**: `docs/HYPOTHESIS.md` (claim, evidence status,
   falsifiable tests, kill criteria), `docs/INTERVIEW-GUIDE.md` (8-question
-  script), and `python3 -m bless_mvp interview` / `gate` (GO only when owners
-  ≥ 20, pain≥4 ≥ 60%, WTP ≥ €19 ≥ 30%). `stats` prints the landing funnel
+  script), `docs/OPERATING-MODEL.md` (roles, 90-day schedule, budget guardrails,
+  pilot definition), and `python3 -m bless_mvp interview` / `gate` (GO only when
+  owners ≥ 20, pain≥4 ≥ 60%, WTP ≥ €19 ≥ 30%). `stats` prints the landing funnel
   without emails. `npv` computes unit economics / NPV from explicit assumptions
   (`docs/UNIT-ECONOMICS.md`: LTV, CAC payback, break-even, 36-month NPV).
 

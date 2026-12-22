@@ -15,6 +15,10 @@ down 55% for three nights — call your vet"), not GPS tracking or a smart bowl.
 | What they pay | Good €9 / Better €19 / Best €39 per month | **Assumption**; tiers drafted on board (`ADD-20261102-161914-1374`) |
 | Why now / why us | Tractive = GPS/gates, PETMIO = bowl/nutrition, OURA = human ring; no owner-facing drift screen for dogs | Competitor notes are pending on the board (`...-1362/1363/1365/1366`) |
 
+## Operating model
+See `docs/OPERATING-MODEL.md` for roles, 90-day schedule, budget guardrails and
+pilot definition that this hypothesis runs inside.
+
 ## What is evidence today
 - Board Bless track: Tractive feedback, PETMIO feedback sheet, OURA marketing
   research, competitor/SWOT, small-pet data-collection studies, owner
