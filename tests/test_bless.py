@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -11,7 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from bless_mvp import analysis, db, ingest, research, server
+from bless_mvp import analysis, db, ingest, npv, research, server
 
 
 def _tmpdb():
@@ -198,3 +199,31 @@ class TestResearchGate(unittest.TestCase):
         self.assertEqual(g["pain_ge4"], 12)
         self.assertEqual(g["wtp_ge19"], 6)
         self.assertTrue(all(g["checks"].values()))
+
+
+class TestNPV(unittest.TestCase):
+    def test_unit_economics_formulas(self):
+        r = npv.run(price_eur=19, support_eur=1.5, churn=0.04, fixed_monthly_eur=500,
+                    unit_cost_eur=45, cac_eur=60, months=36, growth=0.0)
+        self.assertEqual(r["breakeven_subs"], 28.6)
+        self.assertEqual(r["ltv_eur"], 437.5)
+        self.assertEqual(r["cac_payback_months"], 6.0)
+        self.assertIn(r["verdict"], ("POSITIVE", "NEGATIVE"))
+
+    def test_price_monotonic(self):
+        lo = npv.run(price_eur=9)["npv_eur"]
+        mid = npv.run(price_eur=19)["npv_eur"]
+        hi = npv.run(price_eur=39)["npv_eur"]
+        self.assertLess(lo, mid)
+        self.assertLess(mid, hi)
+
+    def test_capex_counts_once(self):
+        a = npv.run(capex_eur=0, months=12, growth=0.0, new_subs_m0=1, fixed_monthly_eur=0)
+        b = npv.run(capex_eur=3000, months=12, growth=0.0, new_subs_m0=1, fixed_monthly_eur=0)
+        self.assertLess(b["npv_eur"], a["npv_eur"])
+
+    def test_cli_runs(self):
+        p = subprocess.run([sys.executable, "-m", "bless_mvp", "npv", "--months", "12",
+                            "--new-subs-m0", "5"], cwd=str(ROOT), capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("npv_eur", p.stdout)

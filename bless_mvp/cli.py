@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import analysis, db, ingest, research, server
+from . import analysis, db, ingest, npv, research, server
 
 
 def cmd_init(a) -> int:
@@ -90,6 +90,12 @@ def cmd_stats(a) -> int:
     return 0
 
 
+def cmd_npv(a) -> int:
+    kw = {k: v for k, v in vars(a).items() if k in npv.DEFAULTS and v is not None}
+    print(json.dumps(npv.run(**kw), indent=2))
+    return 0
+
+
 def cmd_serve(a) -> int:
     server.serve(port=a.port, db_path=a.db)
     return 0
@@ -137,6 +143,11 @@ def build_parser() -> argparse.ArgumentParser:
     gt = sub.add_parser("gate", help="evaluate the 20-owner hypothesis gate")
     gt.add_argument("--file", default=research.DEFAULT_FILE)
     gt.set_defaults(func=cmd_gate)
+
+    nv = sub.add_parser("npv", help="unit economics / NPV calculator (assumption-driven)")
+    for k, v in npv.DEFAULTS.items():
+        nv.add_argument(f"--{k.replace('_', '-')}", dest=k, type=type(v), default=None)
+    nv.set_defaults(func=cmd_npv)
 
     sv = sub.add_parser("serve")
     sv.add_argument("--port", type=int, default=8891)
