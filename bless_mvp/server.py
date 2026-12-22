@@ -56,6 +56,8 @@ def make_handler(get_db, conn_factory):
                 if path == "/api/leads":
                     leads = db.list_leads(conn)
                     return self.send_json({"count": len(leads), "leads": leads})
+                if path == "/api/leads/stats":
+                    return self.send_json(db.lead_stats(conn))
                 if path == "/api/health":
                     return self.send_json({"ok": True})
             finally:

@@ -72,6 +72,16 @@ class TestCore(unittest.TestCase):
         with self.assertRaises(KeyError):
             analysis.pet_report(self.conn, 999)
 
+    def test_lead_stats_aggregate(self):
+        db.add_lead(self.conn, "x1@example.com", "dog", "better")
+        db.add_lead(self.conn, "x2@example.com", "cat", "best")
+        db.add_lead(self.conn, "x3@example.com", "dog", "better")
+        st = db.lead_stats(self.conn)
+        self.assertGreaterEqual(st["total"], 3)
+        self.assertGreaterEqual(st["by_tier"].get("better", 0), 2)
+        self.assertGreaterEqual(st["by_species"].get("dog", 0), 2)
+        self.assertNotIn("x1@example.com", json.dumps(st))
+
     def test_lead_upsert(self):
         db.add_lead(self.conn, "A@Example.com", "dog", "better")
         db.add_lead(self.conn, "a@example.com", "cat", "best")
@@ -134,6 +144,17 @@ class TestHTTP(unittest.TestCase):
         code, body = self._req(f"/api/report/{self.pid}")
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(body)["status"], "alert")
+
+    def test_lead_stats_endpoint_no_emails(self):
+        conn = db.connect(self.dbp)
+        db.add_lead(conn, "private@example.com", "dog", "best")
+        conn.close()
+        code, body = self._req("/api/leads/stats")
+        self.assertEqual(code, 200)
+        st = json.loads(body)
+        self.assertGreaterEqual(st["total"], 1)
+        self.assertIn("by_tier", st)
+        self.assertNotIn("private@example.com", body)
 
     def test_404(self):
         code, _ = self._req("/api/nope")

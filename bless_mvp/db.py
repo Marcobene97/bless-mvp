@@ -73,3 +73,16 @@ def add_lead(conn, email: str, species: str | None, tier: str | None) -> None:
 
 def list_leads(conn) -> list[dict]:
     return [dict(r) for r in conn.execute("SELECT * FROM leads ORDER BY id DESC")]
+
+
+def lead_stats(conn) -> dict:
+    """Aggregated funnel counts (no emails)."""
+    total = conn.execute("SELECT COUNT(*) FROM leads").fetchone()[0]
+    by_tier = {r[0] or "none": r[1] for r in conn.execute(
+        "SELECT tier, COUNT(*) FROM leads GROUP BY tier")}
+    by_species = {r[0] or "none": r[1] for r in conn.execute(
+        "SELECT species, COUNT(*) FROM leads GROUP BY species")}
+    by_day = {r[0]: r[1] for r in conn.execute(
+        "SELECT substr(created_at,1,10) AS d, COUNT(*) FROM leads GROUP BY d ORDER BY d DESC LIMIT 14")}
+    return {"total": total, "by_tier": by_tier, "by_species": by_species,
+            "by_day": by_day, "email_verified": False}

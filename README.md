@@ -15,12 +15,14 @@ flags → lead capture landing page. Portfolio project #4; Bless startup path
     Best €39 per month), email + species + tier capture → `/api/lead`.
   - `/app` internal dashboard: pets list, per-pet baselines, anomaly list.
   - API: `/api/health`, `/api/pets`, `/api/report/<id>`, `/api/leads`,
-    `POST /api/lead`, `POST /api/pet`.
+    `/api/leads/stats` (aggregated, no emails), `POST /api/lead`, `POST /api/pet`.
 - **CLI**: `init`, `add-pet`, `ingest`, `demo [--faulty]`, `report`, `leads`,
-  `interview`, `gate`, `serve`.
+  `interview`, `gate`, `stats`, `serve`.
 - **Hypothesis + interview gate**: `docs/HYPOTHESIS.md` (claim, evidence status,
-  falsifiable tests, kill criteria) and `python3 -m bless_mvp interview` /
-  `gate` (GO only when owners ≥ 20, pain≥4 ≥ 60%, WTP ≥ €19 ≥ 30%).
+  falsifiable tests, kill criteria), `docs/INTERVIEW-GUIDE.md` (8-question
+  script), and `python3 -m bless_mvp interview` / `gate` (GO only when owners
+  ≥ 20, pain≥4 ≥ 60%, WTP ≥ €19 ≥ 30%). `stats` prints the landing funnel
+  without emails.
 
 ## Run
 No Python dependencies.
@@ -29,7 +31,7 @@ No Python dependencies.
 python3 -m bless_mvp demo --name Rex --species dog --faulty
 python3 -m bless_mvp report 1
 python3 -m bless_mvp serve --port 8891
-python3 -m unittest discover -s tests -v   # 14 tests
+python3 -m unittest discover -s tests -v   # 16 tests
 ```
 
 ## Honest limits

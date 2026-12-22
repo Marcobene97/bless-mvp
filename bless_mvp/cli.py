@@ -82,6 +82,14 @@ def cmd_gate(a) -> int:
     return 0
 
 
+def cmd_stats(a) -> int:
+    conn = db.connect(a.db)
+    st = db.lead_stats(conn)
+    conn.close()
+    print(json.dumps(st, indent=2))
+    return 0
+
+
 def cmd_serve(a) -> int:
     server.serve(port=a.port, db_path=a.db)
     return 0
@@ -114,6 +122,9 @@ def build_parser() -> argparse.ArgumentParser:
     rp.set_defaults(func=cmd_report)
 
     ld = sub.add_parser("leads"); ld.set_defaults(func=cmd_leads)
+
+    st = sub.add_parser("stats", help="aggregate lead funnel counts (no emails)")
+    st.set_defaults(func=cmd_stats)
 
     iv = sub.add_parser("interview", help="log one owner/vet interview (JSONL)")
     iv.add_argument("--file", default=research.DEFAULT_FILE)
